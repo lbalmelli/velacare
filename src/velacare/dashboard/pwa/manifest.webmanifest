@@ -2,6 +2,7 @@
   "name": "VelaCare Data Explorer",
   "short_name": "VelaCare",
   "description": "Explore saved VelaCare genetic-algorithm research runs.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

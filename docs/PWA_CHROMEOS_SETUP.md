@@ -37,7 +37,8 @@ Configure the local run with environment variables:
 | `VELACARE_WORKSPACE` | `<repo>/agentic-space` | Shared data and experiment workspace |
 | `VELACARE_BIND_HOST` | `0.0.0.0` | Dashboard listen address |
 | `VELACARE_PORT` | `8050` | Dashboard port |
-| `VELACARE_BASE_PATH` | `/` | Optional reverse-proxy path prefix |
+| `VELACARE_BASE_PATH` | Dash prefix or `/` | Public URL prefix used in browser links, manifest and service-worker scope; falls back to `DASH_REQUESTS_PATHNAME_PREFIX` or `DASH_URL_BASE_PATHNAME` |
+| `VELACARE_ROUTES_PATHNAME_PREFIX` | Same as public prefix | Path prefix forwarded to the app container; falls back to `DASH_ROUTES_PATHNAME_PREFIX`; use `/` when the proxy strips the public prefix |
 | `VELACARE_URL` | `http://localhost:<port><base-path>` | URL opened in ChromeOS |
 | `VELACARE_STARTUP_TIMEOUT` | `90` | Readiness timeout in seconds |
 | `VELACARE_STATE_DIR` | `${XDG_STATE_HOME:-~/.local/state}/velacare` | PID, lock and log location |
@@ -58,7 +59,9 @@ The Linux launcher is the local cold-start path: selecting the Linux app can sta
 
 ## Install and use the PWA
 
-The dashboard serves its manifest at `/manifest.webmanifest`, with relative URLs and a scoped service worker so a configured base path can be used behind a reverse proxy. It provides branded 192px and 512px icons, including a maskable 512px icon. In Chrome, first start the dashboard and open its URL; use the browser's **Install VelaCare Data Explorer** or **Install app** action. The browser controls the installation prompt. The PWA's scientific views still require a live backend and workspace.
+The dashboard serves its manifest at `<public-prefix>/manifest.webmanifest`, with relative URLs, a stable manifest ID, and a scoped service worker so it can run behind a reverse proxy. It provides branded 192px and 512px icons, including a maskable 512px icon. In Chrome, first start the dashboard and open its public URL; use the browser's **Install VelaCare Data Explorer** or **Install app** action. The browser controls the installation prompt. The PWA's scientific views still require a live backend and workspace.
+
+For a SecurSpaces deployment, set `VELACARE_BASE_PATH` to the exact path the browser uses. Set `VELACARE_ROUTES_PATHNAME_PREFIX` to the path the proxy forwards to the container: use the same prefix if it preserves the path, or `/` if it strips the prefix. The proxy must forward the manifest, both icons, `service-worker.js`, the offline shell, Dash assets/callbacks, and health endpoints. Check the public manifest URL in a browser; it must return the VelaCare JSON manifest and not a login page, redirect, or proxy error.
 
 For the supported local development URL, use `http://localhost:8050/`. Service workers are available on HTTPS and the localhost development exception; production installation should use HTTPS on the deployed origin. See [Chrome's service worker guidance](https://developer.chrome.com/docs/workbox/service-worker-lifecycle) and [PWA installation guide](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app).
 
@@ -119,7 +122,8 @@ When a genuine, documented endpoint becomes available, a future provider can map
 | Startup times out | Read `dashboard-8050.log`; run the launcher with `--check`; confirm the workspace exists and is readable. Increase `VELACARE_STARTUP_TIMEOUT` if first startup needs longer. |
 | Port already occupied | Check whether a dashboard is already using that port. Choose a different `VELACARE_PORT` if another app owns it; the launcher will not stop an unrelated service. |
 | Local browser cannot reach the dashboard | Confirm `GET http://localhost:8050/health/ready` returns ready. For another device, configure ChromeOS Linux port forwarding and use the Chromebook host address. |
-| Install action is missing | Open the app directly from a secure HTTPS origin or `localhost`, check the manifest and icons in Chrome DevTools' Application panel, and ensure the server is running. Browser install availability depends on the browser and origin. |
+| Install action is missing | Open the public app URL over HTTPS. In Chrome DevTools > Application > Manifest, check installability errors and verify the manifest URL, icons, start URL and scope all use the public prefix. Confirm the manifest URL returns `application/manifest+json` without a redirect. |
+| PWA URLs return 404 behind the proxy | Compare `VELACARE_BASE_PATH` (browser-visible prefix) with `VELACARE_ROUTES_PATHNAME_PREFIX` (path the container receives). Configure the latter to `/` if the proxy strips the public prefix; otherwise use the same prefix for both. |
 | Cached app shows unavailable | Start the Linux app or restore the backend/network, then select **Retry**. A cached shell is a recovery screen only; it cannot start Crostini or operate on saved runs. |
 | Authentication required | Complete sign-in through the hosting environment's approved flow. The local mock only demonstrates this message and does not implement authentication. |
 

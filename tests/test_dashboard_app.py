@@ -74,6 +74,7 @@ def test_pwa_routes_serve_manifest_icons_worker_and_scoped_shell(tmp_path):
     assert manifest["name"] == "VelaCare Data Explorer"
     assert manifest["start_url"] == "./"
     assert manifest["scope"] == "./"
+    assert manifest["id"] == "./"
     assert manifest["display"] == "standalone"
     assert {entry["sizes"] for entry in manifest["icons"]} >= {"192x192", "512x512"}
 
@@ -95,6 +96,58 @@ def test_pwa_routes_serve_manifest_icons_worker_and_scoped_shell(tmp_path):
     assert shell.status_code == 200
     assert b'content="/research/"' in shell.data
     assert b"__VELACARE_BASE_PATH__" not in shell.data
+
+
+def test_pwa_uses_public_prefix_when_reverse_proxy_strips_it(tmp_path):
+    pytest.importorskip("dash")
+    from velacare.dashboard.app import create_app
+
+    app = create_app(tmp_path, base_path="/spaces/velacare/", routes_pathname_prefix="/")
+    client = app.server.test_client()
+
+    # The proxy exposes /spaces/velacare/ but forwards requests to this app at /.
+    index = client.get("/")
+    assert index.status_code == 200
+    assert b'href="/spaces/velacare/manifest.webmanifest"' in index.data
+    assert b'src="/spaces/velacare/pwa/startup.v1.js"' in index.data
+    assert client.get("/_dash-layout").status_code == 200
+
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.mimetype == "application/manifest+json"
+    worker = client.get("/service-worker.js")
+    assert worker.status_code == 200
+    assert worker.headers["Service-Worker-Allowed"] == "/spaces/velacare/"
+    shell = client.get("/offline-shell.html")
+    assert b'content="/spaces/velacare/"' in shell.data
+
+
+def test_cli_reads_base_path_environment_defaults(monkeypatch):
+    from velacare.dashboard.cli import build_parser
+
+    monkeypatch.setenv("VELACARE_BASE_PATH", "/spaces/velacare/")
+    monkeypatch.setenv("VELACARE_ROUTES_PATHNAME_PREFIX", "/")
+    args = build_parser().parse_args([])
+    assert args.base_path == "/spaces/velacare/"
+    assert args.routes_pathname_prefix == "/"
+
+
+def test_cli_reads_dash_path_prefix_environment_defaults(monkeypatch):
+    from velacare.dashboard.cli import build_parser
+
+    for variable in (
+        "VELACARE_BASE_PATH",
+        "VELACARE_ROUTES_PATHNAME_PREFIX",
+        "DASH_REQUESTS_PATHNAME_PREFIX",
+        "DASH_URL_BASE_PATHNAME",
+        "DASH_ROUTES_PATHNAME_PREFIX",
+    ):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("DASH_REQUESTS_PATHNAME_PREFIX", "/spaces/velacare/")
+    monkeypatch.setenv("DASH_ROUTES_PATHNAME_PREFIX", "/")
+    args = build_parser().parse_args([])
+    assert args.base_path == "/spaces/velacare/"
+    assert args.routes_pathname_prefix == "/"
 
 
 def test_health_routes_honor_configured_base_path(tmp_path):

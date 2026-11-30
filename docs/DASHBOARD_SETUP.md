@@ -42,7 +42,23 @@ cd ~/velacare
 
 Open `http://127.0.0.1:8050` in a browser. `--workspace /agentic-space` selects the deployment path when all applications share that mounted workspace; do not add file-copy or sync steps.
 
-For an ingress that preserves a URL prefix, add `--base-path /research/` and route that prefix to the dashboard process.
+For a reverse proxy, configure the public URL prefix and the path prefix that reaches the Python process. If the proxy preserves the prefix, the defaults can match:
+
+```bash
+VELACARE_BASE_PATH=/research/ \
+VELACARE_ROUTES_PATHNAME_PREFIX=/research/ \
+./run-dashboard --workspace /agentic-space --host 0.0.0.0 --port 8050
+```
+
+If the proxy strips `/research/` before forwarding, keep the public prefix but set the backend route prefix to `/`:
+
+```bash
+VELACARE_BASE_PATH=/research/ \
+VELACARE_ROUTES_PATHNAME_PREFIX=/ \
+./run-dashboard --workspace /agentic-space --host 0.0.0.0 --port 8050
+```
+
+The same values can be passed as `--base-path` and `--routes-pathname-prefix`. The manifest, icons and service worker use the public prefix; Dash and Flask register routes under the backend prefix. The reverse proxy must forward the public routes to those backend routes and preserve HTTPS at the browser-facing origin.
 
 The server exposes minimal `GET /health/live` and `GET /health/ready` routes (under the configured base path). Readiness stays healthy when the experiment directory is empty; it becomes unavailable if initialization fails or the configured workspace cannot be accessed. The routes return a VelaCare service marker for local process checks and omit absolute paths and artifact contents. A production gateway should decide whether to expose these anonymous health checks publicly or restrict them to its own probes.
 

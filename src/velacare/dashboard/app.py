@@ -136,13 +136,16 @@ def create_app(
     workspace: Path | str,
     *,
     base_path: str = "/",
+    routes_pathname_prefix: str | None = None,
     initial_snapshot: WorkspaceData | None = None,
     activation_provider: ActivationProvider | None = None,
     activation_mode: str = "disabled",
 ) -> Dash:
     root = Path(workspace).expanduser().resolve()
     base_path = "/" + base_path.strip("/") + "/" if base_path.strip("/") else "/"
-    route_prefix = base_path.rstrip("/")
+    routes_pathname_prefix = routes_pathname_prefix or base_path
+    routes_pathname_prefix = "/" + routes_pathname_prefix.strip("/") + "/" if routes_pathname_prefix.strip("/") else "/"
+    route_prefix = routes_pathname_prefix.rstrip("/")
     pwa_dir = Path(__file__).parent / "pwa"
     provider = activation_provider or activation_provider_for_mode(activation_mode)
     readiness: dict[str, Any] = {"initialized": False, "initialization_error": False}
@@ -160,7 +163,7 @@ def create_app(
         title="VelaCare Data Explorer",
         assets_folder=str(Path(__file__).parent / "assets"),
         requests_pathname_prefix=base_path,
-        routes_pathname_prefix=base_path,
+        routes_pathname_prefix=routes_pathname_prefix,
         suppress_callback_exceptions=True,
         update_title=None,
     )
