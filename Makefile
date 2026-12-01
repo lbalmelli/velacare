@@ -4,7 +4,9 @@ SHELL := /bin/bash
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 PID_FILE := $(ROOT)/.dashboard.pid
 LOG_FILE := $(ROOT)/.dashboard.log
-HOST ?= 0.0.0.0
+# SecurSpaces' workspace proxy connects to services over loopback (as used by
+# Knowledge Worker Agent); callers can override HOST for other environments.
+HOST ?= 127.0.0.1
 PORT ?= 8050
 
 # Positional shorthand: make sim 80 40 32 -> generations, population, seed.
