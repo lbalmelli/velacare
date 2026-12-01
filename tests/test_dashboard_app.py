@@ -21,7 +21,7 @@ def test_dashboard_serves_layout_dependencies_and_brand_assets(tmp_path):
     assert client.get("/assets/dashboard.css").status_code == 200
     assert client.get("/assets/velacare_icon.png").status_code == 200
     assert client.get("/assets/velacare_logo.png").status_code == 200
-    assert b'link rel="manifest" href="/manifest.webmanifest"' in client.get("/").data
+    assert b'<link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">' in client.get("/").data
     assert b"startup-screen" in layout.data
 
 
@@ -108,7 +108,7 @@ def test_pwa_uses_public_prefix_when_reverse_proxy_strips_it(tmp_path):
     # The proxy exposes /spaces/velacare/ but forwards requests to this app at /.
     index = client.get("/")
     assert index.status_code == 200
-    assert b'href="/spaces/velacare/manifest.webmanifest"' in index.data
+    assert b'<link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">' in index.data
     assert b'src="/spaces/velacare/pwa/startup.v1.js"' in index.data
     assert client.get("/_dash-layout").status_code == 200
 

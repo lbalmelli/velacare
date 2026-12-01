@@ -180,7 +180,7 @@ def create_app(
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="VelaCare">
     <meta name="velacare-base-path" content="{base_path}">
-    <link rel="manifest" href="{base_path}manifest.webmanifest">
+    <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
     <link rel="icon" type="image/png" sizes="192x192" href="{base_path}pwa/icons/icon-192.png">
     <link rel="apple-touch-icon" href="{base_path}pwa/icons/icon-192.png">
     <link rel="stylesheet" href="{base_path}pwa/startup.v1.css">
